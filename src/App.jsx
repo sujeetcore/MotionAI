@@ -1,13 +1,19 @@
+import { Route, Routes } from 'react-router-dom'
+import MainLayout from './layouts/MainLayout.jsx'
+import Home from './pages/Home.jsx'
+import Features from './pages/Features.jsx'
+import Pricing from './pages/Pricing.jsx'
+import Generator from './pages/Generator.jsx'
+
 export default function App() {
   return (
-    <main className="grid min-h-screen place-items-center px-6 text-center">
-      <div>
-        <h1 className="text-5xl font-bold">MotionAI</h1>
-        <p className="mt-4 text-muted">Setup complete. Ready for Step 2.</p>
-        <button className="mt-8 rounded-xl bg-linear-to-r from-primary to-secondary px-6 py-3 font-semibold text-white">
-          Start Creating Free
-        </button>
-      </div>
-    </main>
+    <Routes>
+      <Route element={<MainLayout />}>
+        <Route path="/" element={<Home />} />
+        <Route path="/features" element={<Features />} />
+        <Route path="/pricing" element={<Pricing />} />
+        <Route path="/generator" element={<Generator />} />
+      </Route>
+    </Routes>
   )
 }

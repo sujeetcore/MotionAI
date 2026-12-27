@@ -1,3 +1,4 @@
+@import url('https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600&family=Sora:wght@600;700&display=swap');
 @import "tailwindcss";
 
 @theme {
@@ -8,8 +9,66 @@
   --color-accent: #06B6D4;
   --color-text: #F8FAFC;
   --color-muted: #94A3B8;
+  --color-line: rgb(148 163 184 / 0.16);
+  --font-sans: 'Manrope', system-ui, sans-serif;
+  --font-display: 'Sora', system-ui, sans-serif;
 }
 
-body {
-  @apply bg-bg text-text antialiased;
+@layer base {
+  html {
+    color-scheme: dark;
+    scroll-behavior: smooth;
+  }
+
+  html.light {
+    color-scheme: light;
+    --color-bg: #F8FAFC;
+    --color-surface: #FFFFFF;
+    --color-text: #0F172A;
+    --color-muted: #475569;
+    --color-line: rgb(15 23 42 / 0.12);
+  }
+
+  body {
+    @apply bg-bg font-sans text-text antialiased;
+  }
+
+  h1, h2, h3 {
+    @apply font-display tracking-tight;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--color-accent);
+    outline-offset: 3px;
+  }
+}
+
+@layer components {
+  .glass {
+    @apply border border-line bg-surface/70 backdrop-blur-xl;
+  }
+
+  .gradient-bg {
+    background-image: linear-gradient(120deg, var(--color-primary), var(--color-secondary));
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+}
+
+.aurora {
+  background:
+    radial-gradient(40% 50% at 20% 30%, rgb(124 58 237 / 0.35), transparent),
+    radial-gradient(40% 50% at 80% 20%, rgb(37 99 235 / 0.3), transparent),
+    radial-gradient(35% 45% at 60% 80%, rgb(6 182 212 / 0.22), transparent);
+  animation: drift 14s ease-in-out infinite alternate;
+}
+
+@keyframes drift {
+  to { transform: translate3d(3%, -4%, 0) scale(1.08); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .aurora { animation: none; }
 }
