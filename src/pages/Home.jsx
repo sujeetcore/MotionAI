@@ -116,7 +116,7 @@ export default function Home() {
 
       <section className="gradient-bg mt-24 rounded-3xl px-6 py-16 text-center text-white">
         <h2 className="text-3xl font-bold">Your Next Great Video Starts Here.</h2>
-        <Button to="/generator" variant="secondary" className="mt-6 text-white">Start Creating Free</Button>
+        <Button to="/generator" variant="secondary" className="mt-6">Start Creating Free</Button>
       </section>
     </>
   )
