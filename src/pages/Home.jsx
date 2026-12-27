@@ -1,123 +1,137 @@
-import { useState } from 'react'
-import { motion } from 'framer-motion'
-import { Play } from 'lucide-react'
+import { useEffect, useState } from 'react'
+import VideoPreview from '../components/VideoPreview.jsx'
 import Button from '../components/Button.jsx'
-import FeatureCard from '../components/FeatureCard.jsx'
-import VideoCard from '../components/VideoCard.jsx'
-import PricingCard from '../components/PricingCard.jsx'
-import { features } from '../data/features.js'
-import { videos } from '../data/videos.js'
-import { pricing } from '../data/pricing.js'
+import { videoService } from '../services/videoService.js'
 
-const benefits = ['From idea to draft faster', 'Many visual styles', 'One simple workflow']
-const steps = ['Enter your prompt', 'Select a video style', 'Generate your video', 'Preview and download']
-const faqs = [
-  ['Are the videos real AI output?', 'Not yet. Generation is simulated until an AI API is connected.'],
-  ['Is the pricing final?', 'No. These are demo prices.'],
-  ['Can I start from an image?', 'Yes, the generator will include an Image to Video mode.'],
-]
-const categories = ['All', 'Cinematic', 'Animation', 'Realistic', 'Fantasy']
-
-function Section({ id, title, children }) {
-  return (
-    <section id={id} className="scroll-mt-24 pt-24">
-      <h2 className="mb-8 text-center text-3xl font-bold">{title}</h2>
-      {children}
-    </section>
-  )
+const options = {
+  style: ['Realistic', 'Cinematic', '3D Animation', 'Anime', 'Fantasy', 'Cartoon'],
+  ratio: ['16:9', '9:16', '1:1'],
+  duration: ['5 seconds', '10 seconds', '15 seconds'],
+  resolution: ['720p', '1080p'],
 }
+const templates = ['A paper boat sailing down a rainy street', 'A drone shot over snowy mountains at sunrise']
+const MAX = 500
 
-export default function Home() {
-  const [category, setCategory] = useState('All')
-  const shown = videos.filter((v) => category === 'All' || v.category === category)
+export default function Generator() {
+  const [mode, setMode] = useState('text')
+  const [prompt, setPrompt] = useState('')
+  const [image, setImage] = useState('')
+  const [settings, setSettings] = useState({ style: 'Cinematic', ratio: '16:9', duration: '5 seconds', resolution: '720p' })
+  const [error, setError] = useState('')
+  const [job, setJob] = useState(null)
+  const [history, setHistory] = useState(videoService.load)
+  const [currentId, setCurrentId] = useState(null)
+  const current = history.find((v) => v.id === currentId)
+
+  useEffect(() => videoService.store(history), [history])
+  useEffect(() => () => { if (image) URL.revokeObjectURL(image) }, [image])
+
+  useEffect(() => {
+    if (!job) return
+    const timer = setTimeout(() => {
+      if (job.progress < 100) return setJob({ ...job, progress: job.progress + 5 })
+      const video = videoService.createDemo(job.data)
+      setHistory((list) => [video, ...list])
+      setCurrentId(video.id)
+      setJob(null)
+    }, 200)
+    return () => clearTimeout(timer)
+  }, [job])
+
+  const generate = () => {
+    if (prompt.trim().length < 10) return setError('Enter at least 10 characters.')
+    if (mode === 'image' && !image) return setError('Upload an image first.')
+    setError('')
+    setJob({ progress: 0, data: { prompt: prompt.trim(), mode, ...settings } })
+  }
+
+  const upload = (e) => {
+    const file = e.target.files[0]
+    if (!file) return
+    if (!file.type.startsWith('image/')) return setError('Choose an image file.')
+    setImage(URL.createObjectURL(file))
+    setError('')
+  }
 
   return (
-    <>
-      <section className="relative text-center">
-        <div className="aurora pointer-events-none absolute inset-0 -z-10" />
-        <motion.div initial={{ opacity: 0, y: 24 }} animate={{ opacity: 1, y: 0 }}>
-          <h1 className="mx-auto max-w-3xl text-4xl font-bold sm:text-6xl">
-            Turn Your Ideas Into Stunning Videos With AI.
-          </h1>
-          <p className="mx-auto mt-6 max-w-xl text-muted">
-            Create videos from text prompts, images and creative ideas.
-          </p>
-          <div className="mt-8 flex flex-wrap justify-center gap-3">
-            <Button to="/generator">Start Creating Free</Button>
-            <Button to="/features" variant="secondary">Explore Features</Button>
-          </div>
-        </motion.div>
+    <div id="create" className="space-y-6">
+      <header>
+        <h1 className="text-3xl font-bold">Create Your AI Video</h1>
+        <p className="text-muted">Bring your imagination to life. Demo mode: generation is simulated.</p>
+      </header>
 
-        <motion.div
-          animate={{ y: [0, -10, 0] }}
-          transition={{ duration: 6, repeat: Infinity }}
-          className="glass mx-auto mt-14 max-w-3xl rounded-3xl p-3"
-        >
-          <div className="grid aspect-video place-items-center rounded-2xl bg-linear-to-br from-primary via-secondary to-accent text-white">
-            <div>
-              <Play size={48} className="mx-auto" />
-              <p className="mt-3 text-sm">Preview placeholder</p>
-            </div>
+      <section className="glass space-y-4 rounded-2xl p-5">
+        <div className="flex gap-2">
+          {[['text', 'Text to Video'], ['image', 'Image to Video']].map(([key, label]) => (
+            <Button key={key} variant={mode === key ? 'primary' : 'secondary'} onClick={() => setMode(key)}>{label}</Button>
+          ))}
+        </div>
+        {mode === 'image' && (
+          <div>
+            <input type="file" accept="image/*" onChange={upload} aria-label="Upload image" />
+            {image && <img src={image} alt="Upload preview" className="mt-3 max-h-48 rounded-xl" />}
           </div>
-        </motion.div>
+        )}
+        <textarea value={prompt} onChange={(e) => setPrompt(e.target.value)} maxLength={MAX} rows={5}
+          placeholder="Describe the video you want to create..." aria-label="Prompt"
+          className="w-full rounded-xl border border-line bg-bg p-4" />
+        <div className="flex justify-between text-sm text-muted">
+          <Button variant="secondary" disabled={!prompt.trim()} onClick={() => setPrompt(videoService.enhance(prompt).slice(0, MAX))}>Enhance prompt</Button>
+          <span>{prompt.length}/{MAX}</span>
+        </div>
+
+        <div id="settings" className="grid scroll-mt-6 gap-4 sm:grid-cols-2">
+          {Object.entries(options).map(([key, list]) => (
+            <label key={key} className="text-sm capitalize">
+              {key === 'ratio' ? 'Aspect ratio' : key}
+              <select value={settings[key]} onChange={(e) => setSettings({ ...settings, [key]: e.target.value })}
+                className="mt-1 w-full rounded-lg border border-line bg-bg p-3">
+                {list.map((o) => <option key={o}>{o}</option>)}
+              </select>
+            </label>
+          ))}
+        </div>
+
+        {error && <p role="alert" className="text-red-400">{error}</p>}
+        <Button onClick={generate} disabled={!!job} className="w-full">{job ? 'Generating…' : 'Generate Video'}</Button>
+        {job && (
+          <div role="status">
+            <progress value={job.progress} max="100" className="w-full" />
+            <p className="text-sm text-muted">Simulating: {job.progress}%, about {Math.ceil((100 - job.progress) / 25)}s left</p>
+          </div>
+        )}
       </section>
 
-      <div className="mt-16 grid gap-4 text-center sm:grid-cols-3">
-        {benefits.map((b) => <p key={b} className="glass rounded-2xl p-5 font-semibold">{b}</p>)}
-      </div>
+      {current && (
+        <VideoPreview key={current.id} video={current}
+          onRegenerate={() => !job && setJob({ progress: 0, data: current })}
+          onSave={() => setHistory(history.map((v) => (v.id === current.id ? { ...v, saved: true } : v)))} />
+      )}
 
-      <Section title="Features">
-        <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
-          {features.map((f) => <FeatureCard key={f.title} {...f} />)}
+      <section id="templates" className="scroll-mt-6">
+        <h2 className="mb-3 text-xl font-bold">Templates</h2>
+        <div className="flex flex-wrap gap-2">
+          {templates.map((t) => <Button key={t} variant="secondary" onClick={() => setPrompt(t)}>{t}</Button>)}
         </div>
-      </Section>
+      </section>
 
-      <Section id="about" title="How it works">
-        <ol className="grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
-          {steps.map((step, i) => (
-            <li key={step} className="border-t-2 border-primary pt-4">
-              <span className="text-accent">Step {i + 1}</span>
-              <p className="mt-1 font-semibold">{step}</p>
+      <section id="videos" className="scroll-mt-6">
+        <h2 className="mb-3 text-xl font-bold">Recent Generations</h2>
+        {history.length === 0 && <p className="text-muted">No videos yet. Write a prompt to create your first demo.</p>}
+        <ul className="space-y-3">
+          {history.map((v) => (
+            <li key={v.id} className="glass flex flex-wrap items-center gap-3 rounded-xl p-3">
+              <button onClick={() => setCurrentId(v.id)} aria-label="Open preview" className="gradient-bg h-14 w-24 rounded-lg" />
+              <div className="min-w-0 flex-1">
+                <p className="truncate font-semibold">{v.prompt}</p>
+                <p className="text-sm text-muted">{v.date} · {v.status}{v.saved && ' · Saved'}</p>
+              </div>
+              {v.url ? <a href={v.url} download>Download</a> : <span className="text-sm text-muted">No file to download</span>}
+              <Button variant="ghost" onClick={() => setHistory(history.filter((x) => x.id !== v.id))}>Delete</Button>
             </li>
           ))}
-        </ol>
-      </Section>
-
-      <Section title="Showcase">
-        <div className="mb-6 flex flex-wrap justify-center gap-2">
-          {categories.map((c) => (
-            <Button key={c} variant={c === category ? 'primary' : 'secondary'} onClick={() => setCategory(c)}>
-              {c}
-            </Button>
-          ))}
-        </div>
-        <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
-          {shown.map((v) => <VideoCard key={v.id} {...v} />)}
-        </div>
-      </Section>
-
-      <Section title="Pricing">
-        <div className="grid gap-5 md:grid-cols-3">
-          {pricing.map((p) => <PricingCard key={p.name} {...p} />)}
-        </div>
-        <p className="mt-4 text-center text-sm text-muted">Demo monthly pricing.</p>
-      </Section>
-
-      <Section title="Questions">
-        <div className="mx-auto max-w-2xl space-y-3">
-          {faqs.map(([q, a]) => (
-            <details key={q} className="glass rounded-xl p-4">
-              <summary className="cursor-pointer font-semibold">{q}</summary>
-              <p className="mt-2 text-muted">{a}</p>
-            </details>
-          ))}
-        </div>
-      </Section>
-
-      <section className="gradient-bg mt-24 rounded-3xl px-6 py-16 text-center text-white">
-        <h2 className="text-3xl font-bold">Your Next Great Video Starts Here.</h2>
-        <Button to="/generator" variant="secondary" className="mt-6">Start Creating Free</Button>
+        </ul>
       </section>
-    </>
+    </div>
   )
 }
