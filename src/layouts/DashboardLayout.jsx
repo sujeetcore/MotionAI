@@ -3,6 +3,7 @@ import { Outlet, useLocation } from 'react-router-dom'
 import { Menu, Moon, Sun, X } from 'lucide-react'
 import Sidebar from '../components/Sidebar.jsx'
 import { useTheme } from '../context/ThemeContext.jsx'
+import { motion, MotionConfig } from 'framer-motion'
 
 export default function DashboardLayout() {
   const [open, setOpen] = useState(false)
@@ -27,7 +28,11 @@ export default function DashboardLayout() {
         </button>
       </div>
       <main className="mx-auto max-w-5xl px-5 pb-16">
-        <Outlet />
+        <MotionConfig reducedMotion="user">
+       <motion.div initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }}>
+       <Outlet />
+       </motion.div>
+</MotionConfig>
       </main>
     </div>
   )

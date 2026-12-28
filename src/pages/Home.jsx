@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import VideoPreview from '../components/VideoPreview.jsx'
 import Button from '../components/Button.jsx'
+import Reveal from '../components/Reveal.jsx'
 import { videoService } from '../services/videoService.js'
 
 const options = {
@@ -11,6 +12,17 @@ const options = {
 }
 const templates = ['A paper boat sailing down a rainy street', 'A drone shot over snowy mountains at sunrise']
 const MAX = 500
+
+function Section({ id, title, children }) {
+  return (
+    <section id={id} className="scroll-mt-24 pt-24">
+      <Reveal>
+        <h2 className="mb-8 text-center text-3xl font-bold">{title}</h2>
+        {children}
+      </Reveal>
+    </section>
+  )
+}
 
 export default function Generator() {
   const [mode, setMode] = useState('text')
@@ -108,15 +120,13 @@ export default function Generator() {
           onSave={() => setHistory(history.map((v) => (v.id === current.id ? { ...v, saved: true } : v)))} />
       )}
 
-      <section id="templates" className="scroll-mt-6">
-        <h2 className="mb-3 text-xl font-bold">Templates</h2>
+      <Section id="templates" title="Templates">
         <div className="flex flex-wrap gap-2">
           {templates.map((t) => <Button key={t} variant="secondary" onClick={() => setPrompt(t)}>{t}</Button>)}
         </div>
-      </section>
+      </Section>
 
-      <section id="videos" className="scroll-mt-6">
-        <h2 className="mb-3 text-xl font-bold">Recent Generations</h2>
+      <Section id="videos" title="Recent Generations">
         {history.length === 0 && <p className="text-muted">No videos yet. Write a prompt to create your first demo.</p>}
         <ul className="space-y-3">
           {history.map((v) => (
@@ -131,7 +141,7 @@ export default function Generator() {
             </li>
           ))}
         </ul>
-      </section>
+      </Section>
     </div>
   )
 }

@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { WandSparkles } from 'lucide-react'
+import { LoaderCircle } from 'lucide-react'
 
 export default function Generator() {
   const [prompt, setPrompt] = useState('')
@@ -22,14 +23,11 @@ export default function Generator() {
         />
         <div className="mt-5 flex flex-wrap items-center justify-between gap-4">
           <p className="text-sm text-muted">Video generation is simulated until an AI provider is connected.</p>
-          <button
-            type="submit"
-            disabled={!prompt.trim()}
-            className="gradient-bg inline-flex items-center gap-2 rounded-xl px-5 py-2.5 text-sm font-semibold text-white transition hover:brightness-110 disabled:cursor-not-allowed disabled:opacity-50"
-          >
-            <WandSparkles size={18} />
-            Generate video
-          </button>
+
+          <Button onClick={generate} disabled={!!job} className="w-full">
+          {job && <LoaderCircle size={18} className="animate-spin" />}
+          {job ? 'Generating…' : 'Generate Video'}
+          </Button>
         </div>
       </form>
     </section>
